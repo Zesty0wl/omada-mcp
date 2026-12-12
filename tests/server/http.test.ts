@@ -48,7 +48,7 @@ describe('server/http helpers', () => {
 
             const sanitized = sanitizeHeaders(headers);
 
-            expect(sanitized.Authorization).toMatch(/…/);
+            expect(sanitized.Authorization).toBe('[REDACTED]');
             expect(sanitized['x-custom']).toBeUndefined();
             expect(sanitized['X-Custom']).toBe('value');
             expect(Array.isArray(sanitized.Cookie)).toBe(true);
@@ -65,21 +65,21 @@ describe('server/http helpers', () => {
 
             const sanitized = sanitizePayload(payload) as Record<string, unknown>;
 
-            expect(sanitized.token).toMatch(/…/);
-            expect((sanitized.nested as Record<string, unknown>).password).toBe('********');
+            expect(sanitized.token).toBe('[REDACTED]');
+            expect((sanitized.nested as Record<string, unknown>).password).toBe('[REDACTED]');
             expect((sanitized.nested as Record<string, unknown>).value).toBe('safe');
         });
     });
 
     describe('maskValue utility', () => {
-        it('masks strings of varying lengths', () => {
-            expect(maskValue('short')).toBe('********');
-            expect(maskValue('verylongsecretvalue')).toBe('very…alue');
+        it('masks strings of any length without keeping any characters', () => {
+            expect(maskValue('short')).toBe('[REDACTED]');
+            expect(maskValue('verylongsecretvalue')).toBe('[REDACTED]');
         });
 
         it('replaces arrays/objects with masked markers', () => {
-            expect(maskValue(['a', 'b'])).toEqual(['********', '********']);
-            expect(maskValue({ secret: 'value' })).toBe('[masked-object]');
+            expect(maskValue(['a', 'b'])).toEqual(['[REDACTED]', '[REDACTED]']);
+            expect(maskValue({ secret: 'value' })).toBe('[REDACTED]');
         });
     });
 

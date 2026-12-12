@@ -2,6 +2,7 @@ import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosRequestHe
 
 import type { OmadaApiResponse } from '../types/index.js';
 import { logger } from '../utils/logger.js';
+import { assertNoRedactedPlaceholders, isSecretKey, REDACTED, redactSecrets } from '../utils/redact.js';
 
 import type { InternalAuthManager } from './internalAuth.js';
 
@@ -80,6 +81,7 @@ export class InternalRequestHandler {
      * Make an authenticated request to the internal API with retry on session expiry.
      */
     private async request<T>(config: AxiosRequestConfig, retry = true): Promise<T> {
+        assertNoRedactedPlaceholders(config.data);
         const csrfToken = await this.auth.getCsrfToken();
         const sessionCookie = await this.auth.getSessionCookie();
 
@@ -181,43 +183,23 @@ export class InternalRequestHandler {
 
         const sanitized: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(headers)) {
-            sanitized[key] = this.isSensitiveKey(key) ? '********' : value;
+            sanitized[key] = this.isSensitiveKey(key) ? REDACTED : value;
         }
 
         return sanitized;
     }
 
     /**
-     * Sanitize a payload for logging, masking sensitive values.
+     * Sanitize a payload for logging, redacting secrets.
      */
     private sanitizePayload(payload: unknown): unknown {
-        if (!payload || typeof payload !== 'object') {
-            return payload;
-        }
-
-        if (Array.isArray(payload)) {
-            return payload.map((item) => this.sanitizePayload(item));
-        }
-
-        const sanitized: Record<string, unknown> = {};
-        for (const [key, value] of Object.entries(payload)) {
-            sanitized[key] = this.isSensitiveKey(key) ? '********' : this.sanitizePayload(value);
-        }
-
-        return sanitized;
+        return redactSecrets(payload);
     }
 
     /**
-     * Check if a key name indicates sensitive data.
+     * Check if a header name indicates sensitive data.
      */
     private isSensitiveKey(key: string): boolean {
-        const normalized = key.toLowerCase();
-        return (
-            normalized.includes('cookie') ||
-            normalized.includes('csrf') ||
-            normalized.includes('token') ||
-            normalized.includes('password') ||
-            normalized.includes('secret')
-        );
+        return isSecretKey(key) || key.toLowerCase().includes('csrf');
     }
 }

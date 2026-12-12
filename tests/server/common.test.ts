@@ -27,6 +27,21 @@ function createToolExtra(overrides: Partial<ToolExtra> = {}): ToolExtra {
 
 describe('server/common', () => {
     describe('toToolResult', () => {
+        it('should redact secrets from controller responses', () => {
+            const result = toToolResult({
+                deviceAccount: { username: 'admin', password: 'controller-password' },
+                wlan: { name: 'Home', pskSetting: { securityKey: 'wifi-passphrase', versionPsk: 2 } },
+            });
+            const text = (result.content[0] as { text: string }).text;
+
+            expect(text).not.toContain('controller-password');
+            expect(text).not.toContain('wifi-passphrase');
+            expect(JSON.parse(text)).toEqual({
+                deviceAccount: { username: 'admin', password: '[REDACTED]' },
+                wlan: { name: 'Home', pskSetting: { securityKey: '[REDACTED]', versionPsk: 2 } },
+            });
+        });
+
         it('should convert string to tool result', () => {
             const result = toToolResult('test string');
 
@@ -131,7 +146,11 @@ describe('server/common', () => {
             const obj: { self?: unknown } = {};
             obj.self = obj;
 
-            expect(safeSerialize(obj)).toBe('[unserializable]');
+            expect(safeSerialize(obj)).toBe('{"self":"[Circular]"}');
+        });
+
+        it('should redact secrets in logged values', () => {
+            expect(safeSerialize({ ssid: 'Home', psk: 'hunter22' })).toBe('{"ssid":"Home","psk":"[REDACTED]"}');
         });
     });
 

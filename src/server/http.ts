@@ -6,6 +6,7 @@ import type { EnvironmentConfig } from '../config.js';
 import type { OmadaClient } from '../omadaClient/index.js';
 import { normalizePath, resolvePort } from '../utils/config-validations.js';
 import { logger } from '../utils/logger.js';
+import { isSecretKey, REDACTED } from '../utils/redact.js';
 import { createSseTransport, getSseMessagePath, handleSseConnection, handleSseMessage } from './sse.js';
 import { handleStreamRequest, type StreamTransportState } from './stream.js';
 
@@ -86,6 +87,7 @@ function sanitizePayload(payload: unknown): unknown {
 function isSensitiveKey(key: string): boolean {
     const normalized = key.toLowerCase();
     return (
+        isSecretKey(key) ||
         normalized.includes('authorization') ||
         normalized.includes('token') ||
         normalized.includes('secret') ||
@@ -100,22 +102,16 @@ function isLikelySensitiveString(value: string): boolean {
 }
 
 function maskValue(value: unknown): unknown {
+    // Never keep part of a secret: a few characters of a short password give most of it away.
     if (typeof value === 'string') {
-        if (value.length <= 8) {
-            return '********';
-        }
-        return `${value.slice(0, 4)}…${value.slice(-4)}`;
+        return REDACTED;
     }
 
     if (Array.isArray(value)) {
-        return value.map(() => '********');
+        return value.map(() => REDACTED);
     }
 
-    if (typeof value === 'object' && value !== null) {
-        return '[masked-object]';
-    }
-
-    return '********';
+    return REDACTED;
 }
 
 async function createShutdownHandler(signal: NodeJS.Signals, closeHttp: () => Promise<void>, closeSessions: () => Promise<void>): Promise<void> {

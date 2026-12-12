@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { OmadaClient } from '../omadaClient/index.js';
 import { registerAllTools } from '../tools/index.js';
 import { logger } from '../utils/logger.js';
+import { redactSecrets } from '../utils/redact.js';
 
 export const siteInputSchema = z.object({
     siteId: z.string().min(1).optional(),
@@ -31,17 +32,22 @@ export const stackIdSchema = siteInputSchema.extend({
     stackId: z.string().min(1, 'stackId is required'),
 });
 
+/**
+ * Format a controller response as a tool result. Secrets are replaced with `[REDACTED]` before
+ * anything reaches the MCP client; see `utils/redact.ts`.
+ */
 export function toToolResult(value: unknown): CallToolResult {
-    const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+    const text = typeof value === 'string' ? value : JSON.stringify(redactSecrets(value), null, 2);
 
     return {
         content: text ? [{ type: 'text' as const, text }] : [],
     };
 }
 
+/** Serialize a value for logging, with secrets redacted. */
 export function safeSerialize(value: unknown): string {
     try {
-        return JSON.stringify(value);
+        return JSON.stringify(redactSecrets(value));
     } catch {
         return '[unserializable]';
     }

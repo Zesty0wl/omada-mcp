@@ -33,6 +33,11 @@ So every release below records the controller firmware it was **developed and ve
 ### Changed
 - npm package name is now `@zesty0wl/omada-mcp`, so directories such as Glama link to this fork rather than the upstream `tplink-omada-mcp` package. The `tplink-omada-mcp` command is unchanged.
 
+### Security
+- **Tool results exposed controller secrets.** `getSiteSettings` returned the controller's device account password in plain text, and other reads can return WiFi PSKs, RADIUS and PPPoE secrets, SNMP community strings and private keys. Every tool result now passes through one redaction step (`src/utils/redact.ts`) that replaces secret values with `[REDACTED]`. Secrets are recognised by field name across the controller's variants (`password`, `bridgeSsidPassword`, `encryptionPsk`, `preSharedKey`, `builtInServerSecret`, `accessToken`, `communityString` and so on), while settings about a secret such as `passwordType`, `pskSetting` and `versionPsk` are left alone. Empty strings stay visible, so an unset secret still reads as unset.
+- **A redacted value could overwrite the real one.** Write tools are often driven by a body copied from a read. Both request clients now refuse to send any body that still holds `[REDACTED]`, naming the fields, so the placeholder can never be written to the controller in place of a password.
+- **Logs kept part of each secret.** The Open API client and the HTTP transport masked long secrets as their first and last four characters, and recognised only a few field names, so PSKs and similar values were logged in full. Tool arguments, MCP request parameters and both API clients' request and response logs now use the same redaction, and nothing of a secret is kept.
+
 ## [0.7.0] — 2026-09-02
 
 **Verified against:** the 0.6.0 hardware — OC200 hardware controller, firmware **6.2.14.12** (Open API v3), ER7206 v1.0 gateway, T1600G-28PS v3.0 and SG2008P v3.20 switches, EAP610 access points.

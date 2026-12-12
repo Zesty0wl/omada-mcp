@@ -75,6 +75,33 @@ describe('RequestHandler', () => {
     });
 
     describe('request', () => {
+        it('should refuse to send a body holding the redaction placeholder', async () => {
+            const { RequestHandler } = await import('../../src/omadaClient/request.js');
+
+            const handler = new RequestHandler(mockAxiosInstance as never, mockAuthManager as never);
+
+            await expect(handler.patch('/sites/s1/lan-networks/n1', { dhcpSettings: { pppoePassword: '[REDACTED]' } })).rejects.toThrow(
+                /\$\.dhcpSettings\.pppoePassword/
+            );
+            expect(mockAxiosInstance.request).not.toHaveBeenCalled();
+        });
+
+        it('should refuse placeholders on the internal API too', async () => {
+            const { InternalRequestHandler } = await import('../../src/omadaClient/internalRequest.js');
+            const internalAuth = {
+                getCsrfToken: vi.fn().mockResolvedValue('csrf'),
+                getSessionCookie: vi.fn().mockResolvedValue('cookie'),
+            };
+
+            const handler = new InternalRequestHandler(mockAxiosInstance as never, internalAuth as never, 'omadac');
+
+            await expect(handler.patch('/sites/s1/setting', { deviceAccount: { password: '[REDACTED]' } })).rejects.toThrow(
+                /\$\.deviceAccount\.password/
+            );
+            expect(internalAuth.getCsrfToken).not.toHaveBeenCalled();
+            expect(mockAxiosInstance.request).not.toHaveBeenCalled();
+        });
+
         it('should handle successful response', async () => {
             const { RequestHandler } = await import('../../src/omadaClient/request.js');
 
