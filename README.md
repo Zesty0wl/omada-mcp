@@ -143,8 +143,8 @@ If you run different hardware or firmware, a dump and a compatibility correction
 | `listSites` | List all sites on the controller |
 | `listDevices` | List devices for a site |
 | `listClients` | List active clients for a site |
-| `getDevice` | Details for a specific device |
-| `getClient` | Details for a specific client |
+| `getDevice` | Details for a specific device; says so when none matches |
+| `getClient` | Details for a client by MAC (any format), online or offline, with its DHCP reservation (`ipSetting`), rate limit and lock-to-AP setting |
 | `getSwitch` | Full switch info including `portList` |
 | `getSwitchPorts` | All ports for a switch (internal API) |
 | `getSwitchStackDetail` | Switch stack configuration and status |

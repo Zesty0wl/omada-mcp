@@ -46,6 +46,14 @@ describe('tools - simple get operations', () => {
 
             expect(result).toBeDefined();
         });
+
+        it('says so when no client matches, rather than returning nothing', async () => {
+            (mockClient.getClient as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+
+            registerGetClientTool(mockServer, mockClient as never);
+
+            await expect(toolHandler({ clientId: '02-00-00-00-00-01' }, {})).rejects.toThrow('No client 02-00-00-00-00-01 on this site');
+        });
     });
 
     describe('getFirewallSetting', () => {

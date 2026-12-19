@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ClientOperations } from '../../src/omadaClient/client.js';
+import { ClientOperations, normalizeMac } from '../../src/omadaClient/client.js';
 import type { RequestHandler } from '../../src/omadaClient/request.js';
 import type { SiteOperations } from '../../src/omadaClient/site.js';
 import type { ActiveClientInfo, ClientActivity, ClientPastConnection, OmadaApiResponse, OmadaClientInfo } from '../../src/types/index.js';
@@ -54,39 +54,87 @@ describe('omadaClient/client', () => {
     });
 
     describe('getClient', () => {
-        it('should find client by MAC address', async () => {
-            const mockClients: OmadaClientInfo[] = [
-                { mac: '00:11:22:33:44:55', name: 'Client 1', id: 'client-1' } as OmadaClientInfo,
-                { mac: '00:11:22:33:44:66', name: 'Client 2', id: 'client-2' } as OmadaClientInfo,
-            ];
+        const detail = {
+            mac: '9C-76-0E-84-7A-77',
+            id: 'client-1',
+            active: false,
+            ipSetting: { useFixedAddr: true, netId: 'net-1', ip: '192.168.68.242' },
+            rateLimit: { enable: false },
+        } as OmadaClientInfo;
 
-            (mockRequest.fetchPaginated as ReturnType<typeof vi.fn>).mockResolvedValue(mockClients);
+        it('reads the client detail by MAC address, with its reservation and settings', async () => {
+            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: detail });
 
-            const client = await clientOps.getClient('00:11:22:33:44:66', 'test-site');
+            const client = await clientOps.getClient('9C-76-0E-84-7A-77', 'test-site');
 
-            expect(client).toEqual(mockClients[1]);
+            expect(client).toEqual(detail);
+            expect(mockRequest.get).toHaveBeenCalledWith('/api/sites/test-site/clients/9C-76-0E-84-7A-77');
+            expect(mockRequest.fetchPaginated).not.toHaveBeenCalled();
         });
 
-        it('should find client by client ID', async () => {
-            const mockClients: OmadaClientInfo[] = [
-                { mac: '00:11:22:33:44:55', name: 'Client 1', id: 'client-1' } as OmadaClientInfo,
-                { mac: '00:11:22:33:44:66', name: 'Client 2', id: 'client-2' } as OmadaClientInfo,
-            ];
+        it("accepts a MAC address in any spelling and sends the controller's", async () => {
+            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: detail });
 
-            (mockRequest.fetchPaginated as ReturnType<typeof vi.fn>).mockResolvedValue(mockClients);
+            await clientOps.getClient('9c:76:0e:84:7a:77');
+
+            expect(mockRequest.get).toHaveBeenCalledWith('/api/sites/default-site/clients/9C-76-0E-84-7A-77');
+        });
+
+        it('looks a client ID up in the client list, then reads its detail', async () => {
+            (mockRequest.fetchPaginated as ReturnType<typeof vi.fn>).mockResolvedValue([
+                { mac: '00-11-22-33-44-55', id: 'client-0' },
+                { mac: '9C-76-0E-84-7A-77', id: 'client-1' },
+            ]);
+            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: detail });
 
             const client = await clientOps.getClient('client-1', 'test-site');
 
-            expect(client).toEqual(mockClients[0]);
+            expect(mockRequest.fetchPaginated).toHaveBeenCalledWith('/api/sites/test-site/clients');
+            expect(mockRequest.get).toHaveBeenCalledWith('/api/sites/test-site/clients/9C-76-0E-84-7A-77');
+            expect(client).toEqual(detail);
         });
 
-        it('should return undefined if client not found', async () => {
-            const mockClients: OmadaClientInfo[] = [];
-            (mockRequest.fetchPaginated as ReturnType<typeof vi.fn>).mockResolvedValue(mockClients);
+        it('returns undefined for a client ID that is not connected', async () => {
+            (mockRequest.fetchPaginated as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 
-            const client = await clientOps.getClient('nonexistent', 'test-site');
+            const client = await clientOps.getClient('client-9', 'test-site');
 
             expect(client).toBeUndefined();
+            expect(mockRequest.get).not.toHaveBeenCalled();
+        });
+
+        it('returns undefined for a MAC address the controller does not know', async () => {
+            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: -41011, msg: 'This client does not exist.' });
+
+            const client = await clientOps.getClient('02-00-00-00-00-01', 'test-site');
+
+            expect(client).toBeUndefined();
+            expect(mockRequest.ensureSuccess).not.toHaveBeenCalled();
+        });
+
+        it('passes other errors on', async () => {
+            const failure = { errorCode: -1505, msg: 'No permission' };
+            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue(failure);
+            (mockRequest.ensureSuccess as ReturnType<typeof vi.fn>).mockImplementation(() => {
+                throw new Error('No permission');
+            });
+
+            await expect(clientOps.getClient('9C-76-0E-84-7A-77', 'test-site')).rejects.toThrow('No permission');
+        });
+    });
+
+    describe('normalizeMac', () => {
+        it("gives the controller's spelling of a MAC address", () => {
+            expect(normalizeMac('9C-76-0E-84-7A-77')).toBe('9C-76-0E-84-7A-77');
+            expect(normalizeMac('9c:76:0e:84:7a:77')).toBe('9C-76-0E-84-7A-77');
+            expect(normalizeMac(' 9c760e847a77 ')).toBe('9C-76-0E-84-7A-77');
+        });
+
+        it('rejects anything else, including client IDs and mixed separators', () => {
+            expect(normalizeMac('6b1d68a7a0dc5f56cdecf6c1')).toBeUndefined();
+            expect(normalizeMac('client-1')).toBeUndefined();
+            expect(normalizeMac('9C-76:0E-84-7A-77')).toBeUndefined();
+            expect(normalizeMac('9C-76-0E-84-7A')).toBeUndefined();
         });
     });
 

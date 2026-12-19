@@ -4,7 +4,7 @@ export type { ClientPastConnection, ListClientsPastConnectionsOptions } from './
 export type { DhcpReservation } from './dhcpReservation.js';
 export type { EventLogOptions } from './eventLogOptions.js';
 export type { OmadaApiResponse } from './omadaApiResponse.js';
-export type { OmadaClientInfo } from './omadaClientInfo.js';
+export type { ClientIpSetting, OmadaClientInfo } from './omadaClientInfo.js';
 export type { OmadaDeviceInfo } from './omadaDeviceInfo.js';
 export type { GetDeviceStatsOptions, OmadaDeviceStatItem, OmadaDeviceStats } from './omadaDeviceStats.js';
 export type { OmadaSiteSummary } from './omadaSiteSummary.js';

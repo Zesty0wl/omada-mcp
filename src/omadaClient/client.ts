@@ -12,6 +12,21 @@ import type {
 import type { RequestHandler } from './request.js';
 import type { SiteOperations } from './site.js';
 
+/** The controller's answer to GET /clients/{mac} for a MAC it has never seen: "This client does not exist." */
+const CLIENT_DOES_NOT_EXIST = -41011;
+
+/**
+ * The MAC address in the controller's form (`AA-BB-CC-DD-EE-FF`), from any of the usual spellings: dashes,
+ * colons or none, in either case. Returns undefined for anything that isn't a MAC address, such as a client ID.
+ */
+export function normalizeMac(value: string): string | undefined {
+    const trimmed = value.trim();
+    if (!/^[0-9a-f]{2}([-:]?)(?:[0-9a-f]{2}\1){4}[0-9a-f]{2}$/i.test(trimmed)) {
+        return undefined;
+    }
+    return trimmed.replace(/[-:]/g, '').toUpperCase().match(/.{2}/g)?.join('-');
+}
+
 /**
  * Client-related operations for the Omada API.
  */
@@ -31,11 +46,33 @@ export class ClientOperations {
     }
 
     /**
-     * Get a specific client by MAC address or client ID.
+     * Get a specific client by MAC address or client ID, with its settings.
+     *
+     * Reads GET /clients/{mac}, the client detail, which unlike the client list includes the client's DHCP
+     * reservation (`ipSetting`), rate limit and lock-to-AP setting, and also covers clients that are offline:
+     * the list only has clients that are connected. A client ID is looked up in the list first, so a client
+     * given by ID is only found while it is connected. Returns undefined when the controller doesn't know the client.
      */
     public async getClient(identifier: string, siteId?: string): Promise<OmadaClientInfo | undefined> {
-        const clients = await this.listClients(siteId);
-        return clients.find((client) => client.mac === identifier || client.id === identifier);
+        const resolvedSiteId = this.site.resolveSiteId(siteId);
+        let mac = normalizeMac(identifier);
+
+        if (!mac) {
+            const clients = await this.listClients(resolvedSiteId);
+            const match = clients.find((client) => client.id === identifier || client.mac === identifier);
+            if (!match) {
+                return undefined;
+            }
+            mac = normalizeMac(match.mac) ?? match.mac;
+        }
+
+        const response = await this.request.get<OmadaApiResponse<OmadaClientInfo>>(
+            this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/clients/${encodeURIComponent(mac)}`)
+        );
+        if (response.errorCode === CLIENT_DOES_NOT_EXIST) {
+            return undefined;
+        }
+        return this.request.ensureSuccess(response);
     }
 
     /**

@@ -80,16 +80,14 @@ describe('tools/getDevice', () => {
             expect(mockClient.getDevice).toHaveBeenCalledWith('dev-1', 'test-site');
         });
 
-        it('should handle device not found', async () => {
+        it('says so when no device matches, rather than returning nothing', async () => {
             (mockClient.getDevice as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
 
             registerGetDeviceTool(mockServer, mockClient);
 
-            const result = await toolHandler({ deviceId: 'nonexistent' }, { sessionId: 'test-session' });
-
-            expect(result).toEqual({
-                content: [],
-            });
+            await expect(toolHandler({ deviceId: 'nonexistent' }, { sessionId: 'test-session' })).rejects.toThrow(
+                'No device nonexistent on this site'
+            );
         });
 
         it('should handle errors', async () => {

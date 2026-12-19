@@ -10,6 +10,12 @@ export function registerGetDeviceTool(server: McpServer, client: OmadaClient): v
             description: 'Fetch detailed information for a specific Omada device.',
             inputSchema: deviceIdSchema.shape,
         },
-        wrapToolHandler('getDevice', async ({ deviceId, siteId }) => toToolResult(await client.getDevice(deviceId, siteId)))
+        wrapToolHandler('getDevice', async ({ deviceId, siteId }) => {
+            const found = await client.getDevice(deviceId, siteId);
+            if (!found) {
+                throw new Error(`No device ${deviceId} on this site. Use listDevices or searchDevices to find its MAC address.`);
+            }
+            return toToolResult(found);
+        })
     );
 }
