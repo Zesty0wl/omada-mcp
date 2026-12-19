@@ -83,7 +83,7 @@ Omada controllers expose two APIs: the documented **Open API** (`/openapi/v1/...
 
 Verified against **OC200 hardware controller, firmware 6.2.14.12** (ER7206 gateway, T1600G-28PS and SG2008P switches, EAP610 access points):
 
-**Work over the Open API alone** — `listSites` `listDevices` `getDevice` `getSwitch` `listClients` `getClient` `listDevicesStats` `listMostActiveClients` `listClientsActivity` `listClientsPastConnections` `getInternetInfo` `getLanNetworkList` `getLanProfileList` `getWlanGroupList` `getSsidList` `getSsidDetail` `getFirewallSetting` `updateFirewallSetting` `searchDevices` `rebootDevice` `adoptDevice` `blockClient` `unblockClient` `reconnectClient` `updateClient` `setDeviceLed` `getFirmwareDetails` `startFirmwareUpgrade` `listRoutes` `listLogs` `listPortForwardings` `createPortForwarding` `updatePortForwarding` `deletePortForwarding` `getCableTestResults` `getSwitchStackDetail` `updateSwitchPort` `setSwitchPort*` `batchSetSwitchPort*` and the LAN network/profile write tools. `listEvents` and `getSwitchPorts` work here too, with reduced detail.
+**Work over the Open API alone** — `listSites` `listDevices` `getDevice` `getSwitch` `listClients` `getClient` `listDevicesStats` `listMostActiveClients` `listClientsActivity` `listClientsPastConnections` `getInternetInfo` `getLanNetworkList` `getLanProfileList` `getWlanGroupList` `getSsidList` `getSsidDetail` `getFirewallSetting` `updateFirewallSetting` `searchDevices` `rebootDevice` `adoptDevice` `blockClient` `unblockClient` `reconnectClient` `updateClient` `setDeviceLed` `getFirmwareDetails` `startFirmwareUpgrade` `listRoutes` `listLogs` `listDhcpReservations` `listPortForwardings` `createPortForwarding` `updatePortForwarding` `deletePortForwarding` `getCableTestResults` `getSwitchStackDetail` `updateSwitchPort` `setSwitchPort*` `batchSetSwitchPort*` and the LAN network/profile write tools. `listEvents` and `getSwitchPorts` work here too, with reduced detail.
 
 **Require `OMADA_WEB_USERNAME` / `OMADA_WEB_PASSWORD`** — all schedule and site settings tools, `listFirewallAcls`, `createFirewallAcl`, `deleteFirewallAcl`, `listIpGroups`, `setGatewayWanConnect`. `getSwitchPorts` and `listEvents` prefer the internal API when it is available.
 
@@ -156,6 +156,7 @@ If you run different hardware or firmware, a dump and a compatibility correction
 | `getThreatList` | Security threat list |
 | `getInternetInfo` | Internet / WAN configuration |
 | `getPortForwardingStatus` | Port forwarding status (User/UPnP) — see compatibility notes |
+| `listDhcpReservations` | DHCP reservations (fixed IPs), enabled and disabled, optionally searched by MAC, IP or name |
 | `listPortForwardings` | Configured port forwarding rules: name, status, WAN port, external/internal port, target IP |
 | `getLanNetworkList` | LAN networks and VLAN settings |
 | `getLanProfileList` | LAN profiles for switch ports |

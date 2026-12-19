@@ -1,4 +1,4 @@
-import type { EventLogOptions, OmadaApiResponse, PaginatedResult } from '../types/index.js';
+import type { DhcpReservation, EventLogOptions, OmadaApiResponse, PaginatedResult } from '../types/index.js';
 import { logger } from '../utils/logger.js';
 
 import type { InternalRequestHandler } from './internalRequest.js';
@@ -77,6 +77,19 @@ export class NetworkOperations {
         const resolvedSiteId = this.site.resolveSiteId(siteId);
         const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/nat/port-forwardings`);
         return await this.request.fetchPaginated<unknown>(path);
+    }
+
+    /**
+     * List DHCP reservations (v1 API), optionally only those matching a MAC address, IP address or name.
+     * OperationId: getDhcpReservationList — GET /sites/{siteId}/setting/service/dhcp.
+     * Disabled reservations are included, with `status: false`. The controller has no route for reading one
+     * reservation (GET /setting/service/dhcp/{mac} answers -1600; that path only takes PATCH and DELETE), so
+     * a single reservation is found by searching this list.
+     */
+    public async listDhcpReservations(siteId?: string, searchKey?: string): Promise<DhcpReservation[]> {
+        const resolvedSiteId = this.site.resolveSiteId(siteId);
+        const path = this.buildPath(`/sites/${encodeURIComponent(resolvedSiteId)}/setting/service/dhcp`);
+        return await this.request.fetchPaginated<DhcpReservation>(path, searchKey ? { searchKey } : {});
     }
 
     /**

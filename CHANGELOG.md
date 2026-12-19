@@ -23,6 +23,7 @@ So every release below records the controller firmware it was **developed and ve
 **Verified against:** OC200 hardware controller, firmware **6.2.14.12** (Open API v3), ER7206 v1.0 gateway.
 
 ### Added
+- **`listDhcpReservations`**: the site's DHCP reservations (`GET /sites/{siteId}/setting/service/dhcp`) with MAC, reserved IP, network, client name, description and whether each is enabled, optionally narrowed with `search` (MAC, IP or name). Disabled reservations are listed too. The controller has no route for reading a single reservation (`GET /setting/service/dhcp/{mac}` answers `-1600`; that path only takes `PATCH` and `DELETE`), so a search is how one is looked up. Verified on 6.2.14.12, with 44 reservations including two disabled ones.
 - **`createPortForwarding`**, **`updatePortForwarding`**, **`deletePortForwarding`**: manage NAT port forwarding rules (`POST`, `PUT` and `DELETE` on `/sites/{siteId}/nat/port-forwardings`). The controller routes only `PUT` for changes and replaces the whole rule, so `updatePortForwarding` reads the current rule from `listPortForwardings`, merges the fields you pass and sends the full body. Verified on 6.2.14.12 by creating, changing (port and source restriction) and deleting a disabled rule.
 
 ### Fixed

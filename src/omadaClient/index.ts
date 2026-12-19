@@ -7,6 +7,7 @@ import type {
     ActiveClientInfo,
     ClientActivity,
     ClientPastConnection,
+    DhcpReservation,
     EventLogOptions,
     GetClientActivityOptions,
     GetDeviceStatsOptions,
@@ -301,6 +302,10 @@ export class OmadaClient {
 
     public async listRoutes(siteId?: string): Promise<unknown[]> {
         return await this.networkOps.listRoutes(siteId);
+    }
+
+    public async listDhcpReservations(siteId?: string, searchKey?: string): Promise<DhcpReservation[]> {
+        return await this.networkOps.listDhcpReservations(siteId, searchKey);
     }
 
     public async listPortForwardings(siteId?: string): Promise<unknown[]> {

@@ -63,6 +63,7 @@ describe('tools/index', () => {
                 'listClientsPastConnections',
                 'listDevices',
                 'listDevicesStats',
+                'listDhcpReservations',
                 'listEvents',
                 'listFirewallAcls',
                 'listIpGroups',

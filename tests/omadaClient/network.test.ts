@@ -375,6 +375,28 @@ describe('NetworkOperations', () => {
         });
     });
 
+    describe('listDhcpReservations', () => {
+        it('reads every DHCP reservation', async () => {
+            const reservations = [{ mac: '9C-76-0E-84-7A-77', ip: '192.168.68.242', status: true }];
+            vi.mocked(mockRequest.fetchPaginated).mockResolvedValue(reservations);
+
+            const result = await networkOps.listDhcpReservations('site-123');
+
+            expect(mockRequest.fetchPaginated).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/setting/service/dhcp', {});
+            expect(result).toEqual(reservations);
+        });
+
+        it('passes a search to the controller', async () => {
+            vi.mocked(mockRequest.fetchPaginated).mockResolvedValue([]);
+
+            await networkOps.listDhcpReservations('site-123', '9C-76-0E-84-7A-77');
+
+            expect(mockRequest.fetchPaginated).toHaveBeenCalledWith('/openapi/v1/test-omadac/sites/site-123/setting/service/dhcp', {
+                searchKey: '9C-76-0E-84-7A-77',
+            });
+        });
+    });
+
     describe('listPortForwardings', () => {
         it('reads the configured NAT port forwarding rules', async () => {
             vi.mocked(mockRequest.fetchPaginated).mockResolvedValue([{ name: 'Web', externalPort: '443' }]);

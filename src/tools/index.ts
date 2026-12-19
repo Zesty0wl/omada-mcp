@@ -43,6 +43,7 @@ import { registerListClientsActivityTool } from './listClientsActivity.js';
 import { registerListClientsPastConnectionsTool } from './listClientsPastConnections.js';
 import { registerListDevicesTool } from './listDevices.js';
 import { registerListDevicesStatsTool } from './listDevicesStats.js';
+import { registerListDhcpReservationsTool } from './listDhcpReservations.js';
 import { registerListEventsTool } from './listEvents.js';
 import { registerListFirewallAclsTool } from './listFirewallAcls.js';
 import { registerListIpGroupsTool } from './listIpGroups.js';
@@ -108,6 +109,7 @@ export function registerAllTools(server: McpServer, client: OmadaClient): void {
     registerListFirewallAclsTool(server, client);
     registerListIpGroupsTool(server, client);
     registerListRoutesTool(server, client);
+    registerListDhcpReservationsTool(server, client);
     registerListPortForwardingsTool(server, client);
     registerCreatePortForwardingTool(server, client);
     registerUpdatePortForwardingTool(server, client);
